@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from "@/lib/prisma" // We will create this singleton next
-import { } from "@prisma/client"
+import { Role } from "@prisma/client"
 import bcrypt from "bcryptjs"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
