@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum ResourceType {
+  VIDEO
+  PDF
+}
+
+enum ActivityType {
+  QUIZ
+  ASSIGNMENT
+}
+
+model User {
+  id            String   @id @default(uuid())
+  username      String   @unique
+  passwordHash  String
+  role          Role
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  classes       Class[]        @relation("TeacherClasses")
+  enrollments   Enrollment[]
+  submissions   Submission[]
+}
+
+model Class {
+  id            String   @id @default(uuid())
+  name          String
+  teacherId     String
+  teacher       User     @relation("TeacherClasses", fields: [teacherId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  enrollments   Enrollment[]
+  resources     Resource[]
+  activities    Activity[]
+}
+
+model Enrollment {
+  id            String   @id @default(uuid())
+  studentId     String
+  classId       String
+  student       User     @relation(fields: [studentId], references: [id])
+  class         Class    @relation(fields: [classId], references: [id])
+  createdAt     DateTime @default(now())
+
+  @@unique([studentId, classId])
+}
+
+model Resource {
+  id            String       @id @default(uuid())
+  title         String
+  type          ResourceType
+  gcsBucket     String
+  gcsPath       String
+  classId       String
+  class         Class        @relation(fields: [classId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  topics        Topic[]
+}
+
+model Topic {
+  id            String       @id @default(uuid())
+  name          String
+  resourceId    String
+  resource      Resource     @relation(fields: [resourceId], references: [id])
+  keyConcepts   KeyConcept[]
+}
+
+model KeyConcept {
+  id            String   @id @default(uuid())
+  description   String
+  topicId       String
+  topic         Topic    @relation(fields: [topicId], references: [id])
+}
+
+model Activity {
+  id            String       @id @default(uuid())
+  title         String
+  type          ActivityType
+  questions     Json         // Array of questions
+  classId       String
+  class         Class        @relation(fields: [classId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  submissions   Submission[]
+}
+
+model Submission {
+  id            String       @id @default(uuid())
+  studentId     String
+  activityId    String
+  answers       Json
+  student       User         @relation(fields: [studentId], references: [id])
+  activity      Activity     @relation(fields: [activityId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  gradeReport   GradeReport?
+}
+
+model GradeReport {
+  id            String     @id @default(uuid())
+  submissionId  String     @unique
+  submission    Submission @relation(fields: [submissionId], references: [id])
+  score         Float
+  feedback      String
+  status        String     @default("PENDING") // PENDING, GRADED, REVIEW_REQUESTED
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
